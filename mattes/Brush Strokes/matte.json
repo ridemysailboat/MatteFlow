@@ -1,0 +1,12 @@
+{
+  "name": "Brush Strokes",
+  "type": "sequence",
+  "width": 1280,
+  "height": 720,
+  "frames": 40,
+  "tags": [
+    "paint"
+  ],
+  "source": "MatteFlow starter pack",
+  "added": "2026-12-17"
+}

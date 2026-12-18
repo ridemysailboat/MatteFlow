@@ -1,0 +1,13 @@
+{
+  "name": "Bubble Pop",
+  "type": "sequence",
+  "width": 1280,
+  "height": 720,
+  "frames": 40,
+  "tags": [
+    "shape",
+    "playful"
+  ],
+  "source": "MatteFlow starter pack",
+  "added": "2026-12-17"
+}
