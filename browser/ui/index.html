@@ -1,0 +1,784 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MatteFlow</title>
+<!--DEV-->
+<style>
+:root {
+  --bg: #0d0e10;
+  --panel: #141518;
+  --panel-2: #1b1d21;
+  --panel-3: #22252a;
+  --line: #2a2d33;
+  --line-soft: #1f2226;
+  --text: #e9eaec;
+  --muted: #9097a1;
+  --dim: #626873;
+  --accent: #ff6a3d;
+  --accent-hi: #ff8459;
+  --accent-ink: #1c0b04;
+  --ok: #4fd1a5;
+  --danger: #ff5a5a;
+  --radius: 8px;
+  --ui: "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --mono: "Cascadia Mono", "SF Mono", ui-monospace, Consolas, monospace;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text); font: 13px/1.4 var(--ui); }
+body { overflow: hidden; user-select: none; -webkit-font-smoothing: antialiased; }
+button, input, select { font: inherit; color: inherit; }
+button { cursor: pointer; }
+::-webkit-scrollbar { width: 10px; height: 10px; }
+::-webkit-scrollbar-thumb { background: #2b2e34; border-radius: 10px; border: 2px solid var(--bg); }
+::-webkit-scrollbar-track { background: transparent; }
+
+#app { display: grid; grid-template-rows: auto 1fr auto; height: 100vh; }
+
+/* ---------- top bar */
+.top { display: flex; align-items: center; gap: 14px; padding: 12px 16px; border-bottom: 1px solid var(--line-soft); background: var(--panel); }
+.brand { display: flex; align-items: center; gap: 9px; font-weight: 650; letter-spacing: .2px; font-size: 14px; white-space: nowrap; }
+.brand svg { display: block; }
+.brand small { color: var(--dim); font-weight: 500; font-size: 12px; margin-left: 2px; }
+.search { position: relative; flex: 1; max-width: 360px; }
+.search input { width: 100%; height: 32px; padding: 0 10px 0 32px; border-radius: 7px; border: 1px solid var(--line); background: var(--bg); outline: none; }
+.search input:focus { border-color: #4a4f58; }
+.search svg { position: absolute; left: 10px; top: 9px; color: var(--dim); }
+.seg { display: inline-flex; background: var(--bg); border: 1px solid var(--line); border-radius: 7px; padding: 2px; }
+.seg button { border: 0; background: transparent; color: var(--muted); padding: 5px 11px; border-radius: 5px; white-space: nowrap; }
+.seg button.on { background: var(--panel-3); color: var(--text); }
+.spacer { flex: 1; }
+.btn { display: inline-flex; align-items: center; gap: 7px; height: 32px; padding: 0 12px; border-radius: 7px; border: 1px solid var(--line); background: var(--panel-2); white-space: nowrap; }
+.btn:hover { background: var(--panel-3); border-color: #393d45; }
+.btn.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); font-weight: 650; }
+.btn.primary:hover { background: var(--accent-hi); }
+.btn.primary:disabled { opacity: .4; cursor: default; }
+.btn.ghost { background: transparent; border-color: transparent; color: var(--muted); }
+.btn.ghost:hover { color: var(--text); background: var(--panel-2); }
+.btn.danger { color: var(--danger); }
+.btn.danger.armed { background: var(--danger); color: #1a0505; border-color: var(--danger); font-weight: 650; }
+.btn svg { flex: none; }
+
+/* ---------- body */
+main { display: grid; grid-template-columns: 1fr 452px; min-height: 0; }
+.gallery { overflow: auto; padding: 14px 16px 24px; min-width: 0; }
+.tags { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 14px; }
+.tag { border: 1px solid var(--line); background: transparent; color: var(--muted); border-radius: 99px; padding: 3px 10px; font-size: 12px; }
+.tag:hover { color: var(--text); }
+.tag.on { background: var(--text); color: var(--bg); border-color: var(--text); }
+.tag b { font-weight: 500; opacity: .6; margin-left: 4px; font-family: var(--mono); font-size: 11px; }
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(208px, 1fr)); gap: 16px 14px; }
+.card { position: relative; border-radius: var(--radius); outline: none; }
+.thumb { position: relative; aspect-ratio: 16/9; border-radius: var(--radius); overflow: hidden; background: var(--panel-2); box-shadow: 0 0 0 1px var(--line-soft); transition: box-shadow .12s; }
+.thumb canvas { display: block; width: 100%; height: 100%; }
+.thumb .loading { position: absolute; inset: 0; background: linear-gradient(100deg, var(--panel-2) 30%, var(--panel-3) 50%, var(--panel-2) 70%); background-size: 300% 100%; animation: shimmer 1.2s infinite linear; }
+@keyframes shimmer { from { background-position: 100% 0; } to { background-position: -50% 0; } }
+.card:hover .thumb { box-shadow: 0 0 0 1px #3b3f47; }
+.card.sel .thumb { box-shadow: 0 0 0 2px var(--accent); }
+.badge { position: absolute; left: 7px; top: 7px; font: 600 10px/1 var(--mono); letter-spacing: .5px; padding: 4px 6px; border-radius: 4px; background: rgba(10,10,12,.72); color: #d9dbde; backdrop-filter: blur(4px); }
+.badge.anim { color: #ffd2c2; }
+.inuse { position: absolute; right: 7px; top: 7px; font: 600 10px/1 var(--ui); padding: 4px 7px; border-radius: 4px; background: var(--ok); color: #04150f; }
+.fav { position: absolute; right: 6px; bottom: 6px; width: 26px; height: 26px; border-radius: 6px; border: 0; padding: 0;
+  display: grid; place-items: center; background: rgba(10,10,12,.62); color: #c9ccd1; opacity: 0; transition: opacity .12s, color .12s; backdrop-filter: blur(4px); }
+.fav svg { width: 15px; height: 15px; }
+.card:hover .fav, .card.sel .fav, .fav.on { opacity: 1; }
+.fav:hover { color: #fff; }
+.fav.on, .icon-btn.fav-on { color: #ffcc4d; }
+.fav.on svg path, .icon-btn.fav-on svg path { fill: currentColor; }
+.card .meta { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; padding: 7px 2px 0; }
+.card .name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-weight: 550; }
+.card .sub { color: var(--dim); font-size: 11.5px; white-space: nowrap; }
+.empty { display: none; flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: 10px; color: var(--muted); height: 70%; min-height: 260px; }
+.empty h2 { margin: 0; color: var(--text); font-size: 17px; font-weight: 600; }
+.empty p { margin: 0 0 6px; max-width: 360px; }
+.empty .row { display: flex; gap: 8px; }
+
+/* ---------- inspector */
+.inspector { border-left: 1px solid var(--line-soft); background: var(--panel); overflow: auto; display: flex; flex-direction: column; }
+.insp-in { padding: 16px; display: flex; flex-direction: column; gap: 14px; }
+.stage { position: relative; border-radius: var(--radius); overflow: hidden; background: #000; aspect-ratio: 16/9; box-shadow: 0 0 0 1px var(--line); }
+.stage canvas { display: block; width: 100%; height: 100%; }
+.title-row { display: flex; align-items: center; gap: 8px; min-height: 30px; }
+.title-row h1 { margin: 0; font-size: 16px; font-weight: 650; flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.title-row input { flex: 1; font-size: 15px; font-weight: 600; height: 30px; padding: 0 8px; border-radius: 6px; border: 1px solid var(--accent); background: var(--bg); outline: none; }
+.icon-btn { width: 30px; height: 30px; border-radius: 6px; border: 1px solid transparent; background: transparent; color: var(--muted); display: inline-grid; place-items: center; padding: 0; }
+.icon-btn:hover { background: var(--panel-2); color: var(--text); border-color: var(--line); }
+.transport { display: flex; align-items: center; gap: 10px; }
+.play { width: 34px; height: 34px; border-radius: 50%; border: 0; background: var(--text); color: var(--bg); display: grid; place-items: center; padding: 0; flex: none; }
+.play:hover { background: #fff; }
+.pct { font: 12px var(--mono); color: var(--muted); width: 40px; text-align: right; }
+input[type=range] { -webkit-appearance: none; appearance: none; width: 100%; height: 20px; background: transparent; margin: 0; }
+input[type=range]::-webkit-slider-runnable-track { height: 4px; border-radius: 4px; background: linear-gradient(to right, var(--accent) 0, var(--accent) var(--p, 0%), var(--panel-3) var(--p, 0%)); }
+input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 14px; height: 14px; border-radius: 50%; background: var(--text); margin-top: -5px; border: 0; box-shadow: 0 0 0 3px rgba(0,0,0,.35); }
+input[type=range]:disabled { opacity: .35; }
+.section { border-top: 1px solid var(--line-soft); padding-top: 14px; display: flex; flex-direction: column; gap: 10px; }
+.section h3 { margin: 0; font-size: 11px; text-transform: uppercase; letter-spacing: .9px; color: var(--dim); font-weight: 650; display: flex; justify-content: space-between; align-items: center; }
+.section h3 span { text-transform: none; letter-spacing: 0; font-weight: 500; font-size: 11.5px; }
+.ctl { display: grid; grid-template-columns: 92px 1fr 46px; align-items: center; gap: 10px; }
+.ctl label { color: var(--muted); }
+.ctl output { font: 12px var(--mono); color: var(--muted); text-align: right; }
+.ctl.off { opacity: .4; pointer-events: none; }
+.checks { display: flex; gap: 18px; flex-wrap: wrap; align-items: center; }
+.check { display: inline-flex; gap: 8px; align-items: center; color: var(--muted); cursor: pointer; }
+.check input { accent-color: var(--accent); width: 15px; height: 15px; margin: 0; }
+.swatch { width: 36px; height: 22px; border: 1px solid var(--line); border-radius: 5px; padding: 0; background: none; cursor: pointer; }
+.swatch::-webkit-color-swatch-wrapper { padding: 2px; }
+.swatch::-webkit-color-swatch { border: 0; border-radius: 3px; }
+.hint { color: var(--dim); font-size: 12px; margin: 0; }
+dl { display: grid; grid-template-columns: 92px 1fr; gap: 7px 10px; margin: 0; }
+dt { color: var(--dim); }
+dd { margin: 0; color: var(--text); overflow: hidden; text-overflow: ellipsis; user-select: text; }
+.tag-input { width: 100%; height: 28px; padding: 0 8px; border-radius: 6px; border: 1px solid var(--line); background: var(--bg); outline: none; }
+.tag-input:focus { border-color: #4a4f58; }
+.row-btns { display: flex; gap: 8px; flex-wrap: wrap; }
+.footage { display: flex; gap: 8px; align-items: center; }
+.footage .btn { height: 28px; font-size: 12px; padding: 0 10px; }
+.no-sel { color: var(--dim); text-align: center; padding: 40px 10px; }
+
+/* ---------- bottom bar */
+.bar { display: flex; align-items: center; gap: 12px; padding: 10px 16px; border-top: 1px solid var(--line-soft); background: var(--panel); min-height: 56px; }
+.lib { color: var(--dim); font-size: 12px; display: flex; gap: 8px; align-items: center; min-width: 0; }
+.lib code { font-family: var(--mono); font-size: 11.5px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 46vw; }
+.lib a { color: var(--muted); text-decoration: underline; text-underline-offset: 2px; cursor: pointer; white-space: nowrap; }
+.lib a:hover { color: var(--text); }
+.count { color: var(--dim); font-size: 12px; font-family: var(--mono); white-space: nowrap; }
+.bar .btn.primary { height: 36px; padding: 0 18px; }
+.pick-only { display: none; }
+body.pick .pick-only { display: inline-flex; }
+body.pick .manage-only { display: none; }
+
+/* ---------- overlays */
+#drop { position: fixed; inset: 10px; border: 2px dashed var(--accent); border-radius: 14px; background: rgba(13,14,16,.82); display: none; place-items: center; z-index: 30; pointer-events: none; }
+#drop div { text-align: center; }
+#drop b { display: block; font-size: 18px; margin-bottom: 4px; }
+#drop span { color: var(--muted); }
+body.dragging #drop { display: grid; }
+#busy { position: fixed; inset: 0; background: rgba(8,9,10,.6); display: none; place-items: center; z-index: 40; }
+#busy .box { background: var(--panel-2); border: 1px solid var(--line); border-radius: 12px; padding: 18px 22px; display: flex; gap: 14px; align-items: center; min-width: 300px; box-shadow: 0 20px 60px rgba(0,0,0,.5); }
+.spin { width: 20px; height: 20px; border-radius: 50%; border: 2px solid var(--panel-3); border-top-color: var(--accent); animation: rot .8s linear infinite; flex: none; }
+@keyframes rot { to { transform: rotate(360deg); } }
+#busy.on { display: grid; }
+#toast { position: fixed; left: 50%; bottom: 72px; transform: translate(-50%, 12px); opacity: 0; transition: .18s; background: var(--text); color: var(--bg); padding: 9px 14px; border-radius: 8px; font-weight: 550; z-index: 50; pointer-events: none; max-width: 70vw; }
+#toast.on { opacity: 1; transform: translate(-50%, 0); }
+#toast.err { background: var(--danger); color: #1a0505; }
+.kbd { font: 11px var(--mono); color: var(--dim); border: 1px solid var(--line); border-radius: 4px; padding: 1px 5px; }
+</style>
+</head>
+<body>
+<div id="app">
+  <header class="top">
+    <div class="brand">
+      <svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true">
+        <defs><linearGradient id="lg" x1="0" x2="1"><stop offset="0" stop-color="#ff6a3d"/><stop offset="1" stop-color="#ffd0a8"/></linearGradient></defs>
+        <rect x="1" y="3" width="20" height="16" rx="4" fill="#1b1d21" stroke="#2a2d33"/>
+        <path d="M1 7a4 4 0 0 1 4-4h6c-2 4-2 12 0 16H5a4 4 0 0 1-4-4z" fill="url(#lg)"/>
+      </svg>
+      MatteFlow <small id="mode-label">Library</small>
+    </div>
+    <div class="search">
+      <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="7" cy="7" r="5"/><path d="m11 11 3.5 3.5"/></svg>
+      <input id="q" placeholder="Search mattes" spellcheck="false">
+    </div>
+    <div class="seg" id="kind">
+      <button data-k="all" class="on">All</button>
+      <button data-k="still">Luma wipes</button>
+      <button data-k="sequence">Animated</button>
+      <button data-k="fav" title="Favorites">★ Favorites</button>
+    </div>
+    <div class="spacer"></div>
+    <select id="sort" class="btn" title="Sort">
+      <option value="name">Name</option>
+      <option value="added">Newest</option>
+    </select>
+    <button class="btn" id="add-files">
+      <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M8 3v10M3 8h10"/></svg>Add files
+    </button>
+    <button class="btn" id="add-folder">
+      <svg width="15" height="14" viewBox="0 0 16 14" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M1.5 3.5a1.5 1.5 0 0 1 1.5-1.5h3l1.5 1.5h5.5a1.5 1.5 0 0 1 1.5 1.5v6a1.5 1.5 0 0 1-1.5 1.5H3A1.5 1.5 0 0 1 1.5 11z"/></svg>Add folder
+    </button>
+  </header>
+
+  <main>
+    <section class="gallery" id="gallery">
+      <div class="tags" id="tags"></div>
+      <div class="grid" id="grid"></div>
+      <div class="empty" id="empty">
+        <h2 id="empty-title">Your library is empty</h2>
+        <p id="empty-text">Add luma mattes (black and white images) or matte videos. Drop files anywhere in this window, or:</p>
+        <div class="row" id="empty-actions">
+          <button class="btn" data-act="add-files">Add files</button>
+          <button class="btn" data-act="add-folder">Add folder</button>
+        </div>
+      </div>
+    </section>
+
+    <aside class="inspector">
+      <div class="insp-in" id="insp">
+        <div class="stage"><canvas id="stage" width="640" height="360"></canvas></div>
+
+        <div class="transport">
+          <button class="play" id="play" title="Play (Space)"></button>
+          <input type="range" id="scrub" min="0" max="1000" value="500">
+          <span class="pct" id="pct">50%</span>
+        </div>
+
+        <div class="title-row" id="title-row">
+          <h1 id="m-name">—</h1>
+          <button class="icon-btn" id="fav" title="Favorite (F)"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"><path d="M8 1.8l1.9 3.9 4.3.6-3.1 3 .7 4.3L8 11.6l-3.8 2 .7-4.3-3.1-3 4.3-.6z"/></svg></button>
+          <button class="icon-btn manage-or-pick" id="rename" title="Rename">
+            <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M11 2.5l2.5 2.5L6 12.5H3.5V10z"/></svg>
+          </button>
+          <button class="icon-btn" id="reveal" title="Show in folder">
+            <svg width="15" height="14" viewBox="0 0 16 14" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M1.5 3.5a1.5 1.5 0 0 1 1.5-1.5h3l1.5 1.5h5.5a1.5 1.5 0 0 1 1.5 1.5v6a1.5 1.5 0 0 1-1.5 1.5H3A1.5 1.5 0 0 1 1.5 11z"/></svg>
+          </button>
+        </div>
+
+        <div class="section" id="look">
+          <h3>Preview look <span>Set the real values in Resolve's Inspector</span></h3>
+          <div class="seg" id="view" style="align-self:flex-start">
+            <button data-v="result" class="on">Result</button>
+            <button data-v="matte">Matte</button>
+          </div>
+          <div class="ctl" id="c-soft"><label for="soft">Softness</label><input type="range" id="soft" min="0" max="50" value="10"><output id="soft-o">10%</output></div>
+          <div class="ctl" id="c-edge"><label for="edge">Edge width</label><input type="range" id="edge" min="0" max="20" value="0"><output id="edge-o">0%</output></div>
+          <div class="checks">
+            <label class="check"><input type="checkbox" id="invert">Invert</label>
+            <label class="check" id="c-color">Edge colour <input type="color" class="swatch" id="edge-color" value="#ffffff"></label>
+          </div>
+          <div class="footage">
+            <span class="hint" style="flex:1">Preview footage</span>
+            <button class="btn" id="pick-a">Clip A…</button>
+            <button class="btn" id="pick-b">Clip B…</button>
+            <button class="btn ghost" id="reset-ab" title="Back to the sample pictures">Reset</button>
+            <input type="file" id="file-a" accept="image/*" hidden>
+            <input type="file" id="file-b" accept="image/*" hidden>
+          </div>
+        </div>
+
+        <div class="section">
+          <h3>Details</h3>
+          <dl>
+            <dt>Type</dt><dd id="d-type">—</dd>
+            <dt>Size</dt><dd id="d-size">—</dd>
+            <dt>Source</dt><dd id="d-source">—</dd>
+            <dt>Added</dt><dd id="d-added">—</dd>
+            <dt>Tags</dt><dd><input class="tag-input" id="d-tags" placeholder="ink, organic, wipe" spellcheck="false"></dd>
+          </dl>
+          <div class="row-btns">
+            <button class="btn danger" id="delete">Delete</button>
+          </div>
+        </div>
+      </div>
+    </aside>
+  </main>
+
+  <footer class="bar">
+    <div class="lib">Library <code id="lib-path">…</code> <a id="open-lib">Open</a><a id="change-lib">Change</a></div>
+    <div class="spacer"></div>
+    <span class="count" id="count"></span>
+    <span class="hint manage-only">Open this from the MatteFlow transition in Resolve to apply a matte</span>
+    <button class="btn ghost pick-only" id="cancel">Cancel <span class="kbd">Esc</span></button>
+    <button class="btn primary pick-only" id="use" disabled>Use matte</button>
+  </footer>
+</div>
+
+<div id="drop"><div><b>Drop to add to your library</b><span>Images, videos, image-sequence folders or .zip packs</span></div></div>
+<div id="busy"><div class="box"><div class="spin"></div><div id="busy-text">Importing…</div></div></div>
+<div id="toast"></div>
+
+<script>
+"use strict";
+/* ============================================================ API bridge */
+const bridge = (() => {
+  let ready;
+  if (window.MF_DEV) ready = Promise.resolve("http");
+  else ready = new Promise(res => {
+    if (window.pywebview && window.pywebview.api) return res("app");
+    window.addEventListener("pywebviewready", () => res("app"), { once: true });
+    setTimeout(() => res(window.pywebview && window.pywebview.api ? "app" : "http"), 4000);
+  });
+  return async function api(name, ...args) {
+    const mode = await ready;
+    if (mode === "app") return window.pywebview.api[name](...args);
+    const r = await fetch("/api/" + name, { method: "POST", body: JSON.stringify(args) });
+    const j = await r.json();
+    if (j.error) throw new Error(j.error);
+    return j.result;
+  };
+})();
+const api = bridge;
+
+/* ============================================================ helpers */
+const $ = s => document.querySelector(s);
+const clamp01 = x => x < 0 ? 0 : x > 1 ? 1 : x;
+const PW = 640, PH = 360, TW = 256, TH = 144;
+function hexToRgb(h) { const n = parseInt(h.slice(1), 16); return [n >> 16 & 255, n >> 8 & 255, n & 255]; }
+function toast(msg, err) {
+  const t = $("#toast"); t.textContent = msg; t.classList.toggle("err", !!err); t.classList.add("on");
+  clearTimeout(toast._t); toast._t = setTimeout(() => t.classList.remove("on"), err ? 4200 : 2400);
+}
+function busy(on, msg) { $("#busy").classList.toggle("on", on); if (msg) $("#busy-text").textContent = msg; }
+function setRangeFill(el) { el.style.setProperty("--p", ((el.value - el.min) / (el.max - el.min) * 100) + "%"); }
+
+/* ============================================================ sample footage */
+function rand(seed) { return () => (seed = (seed * 16807) % 2147483647) / 2147483647; }
+function drawDusk(ctx, w, h) {
+  let g = ctx.createLinearGradient(0, 0, 0, h);
+  g.addColorStop(0, "#1d1533"); g.addColorStop(.45, "#7a2f55"); g.addColorStop(.72, "#ff7d47"); g.addColorStop(1, "#ffc27a");
+  ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
+  const sx = w * .66, sy = h * .62, sr = h * .13;
+  g = ctx.createRadialGradient(sx, sy, 0, sx, sy, sr * 3.2);
+  g.addColorStop(0, "rgba(255,224,160,.9)"); g.addColorStop(.3, "rgba(255,170,100,.35)"); g.addColorStop(1, "rgba(255,120,60,0)");
+  ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
+  ctx.fillStyle = "#ffe6b0"; ctx.beginPath(); ctx.arc(sx, sy, sr, 0, 7); ctx.fill();
+  const hill = (base, amp, f, ph, col) => {
+    ctx.fillStyle = col; ctx.beginPath(); ctx.moveTo(0, h);
+    for (let x = 0; x <= w; x += w / 60) ctx.lineTo(x, h * base - Math.sin(x / w * f + ph) * h * amp - Math.sin(x / w * f * 2.3 + ph * 2) * h * amp * .4);
+    ctx.lineTo(w, h); ctx.fill();
+  };
+  hill(.74, .05, 5, 1, "#5b2346"); hill(.82, .06, 3.4, 2.2, "#3a1631"); hill(.92, .04, 6, .4, "#1f0c1d");
+}
+function drawNight(ctx, w, h) {
+  let g = ctx.createLinearGradient(0, 0, 0, h);
+  g.addColorStop(0, "#030a14"); g.addColorStop(.6, "#0c3346"); g.addColorStop(1, "#1f7a83");
+  ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
+  const r = rand(42); ctx.fillStyle = "#e8f6ff";
+  for (let i = 0; i < 90; i++) { const s = r() * 1.4 + .3; ctx.globalAlpha = .3 + r() * .7; ctx.fillRect(r() * w, r() * h * .6, s * w / 640, s * w / 640); }
+  ctx.globalAlpha = 1;
+  const mx = w * .24, my = h * .26, mr = h * .08;
+  g = ctx.createRadialGradient(mx, my, 0, mx, my, mr * 4);
+  g.addColorStop(0, "rgba(200,240,255,.45)"); g.addColorStop(1, "rgba(200,240,255,0)");
+  ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
+  ctx.fillStyle = "#eaf8ff"; ctx.beginPath(); ctx.arc(mx, my, mr, 0, 7); ctx.fill();
+  const peaks = (base, col, seed, n) => {
+    const rr = rand(seed); ctx.fillStyle = col; ctx.beginPath(); ctx.moveTo(0, h);
+    for (let i = 0; i <= n; i++) ctx.lineTo(i / n * w, h * (base - rr() * .2));
+    ctx.lineTo(w, h); ctx.fill();
+  };
+  peaks(.72, "#124556", 7, 9); peaks(.84, "#0a2a36", 11, 13); peaks(.95, "#041219", 3, 21);
+}
+function sceneData(draw, w, h, img) {
+  const c = document.createElement("canvas"); c.width = w; c.height = h;
+  const ctx = c.getContext("2d");
+  if (img) {
+    const s = Math.max(w / img.width, h / img.height);
+    ctx.drawImage(img, (w - img.width * s) / 2, (h - img.height * s) / 2, img.width * s, img.height * s);
+  } else draw(ctx, w, h);
+  return ctx.getImageData(0, 0, w, h).data;
+}
+const footage = { big: {}, small: {}, imgA: null, imgB: null };
+function buildFootage() {
+  footage.big.A = sceneData(drawDusk, PW, PH, footage.imgA);
+  footage.big.B = sceneData(drawNight, PW, PH, footage.imgB);
+  footage.small.A = sceneData(drawDusk, TW, TH, footage.imgA);
+  footage.small.B = sceneData(drawNight, TW, TH, footage.imgB);
+}
+
+/* ============================================================ compositing (same maths as the plugin) */
+const look = { soft: .10, edge: 0, invert: false, edgeRGB: [255, 255, 255], view: "result" };
+function composite(out, A, B, frame, t, isSeq, o, inv) {
+  const n = frame.length, s = Math.max(o.soft, .001), w = isSeq ? 0 : o.edge;
+  const er = o.edgeRGB[0], eg = o.edgeRGB[1], eb = o.edgeRGB[2], matteView = o.view === "matte";
+  const start = t <= 0, end = t >= 1, k = 1 + s + w;
+  for (let i = 0, j = 0; i < n; i++, j += 4) {
+    let m = frame[i]; if (inv) m = 1 - m;
+    let r, e = 0;
+    if (start) r = 0; else if (end) r = 1;
+    else if (isSeq) r = m;
+    else {
+      const d = t * k - m;
+      r = (d - w) / s; r = r < 0 ? 0 : r > 1 ? 1 : r;
+      if (w > 0) { e = d / w; e = e < 0 ? 0 : e > 1 ? 1 : e; e *= 1 - r; }
+    }
+    if (matteView) {
+      const v = r * 255;
+      out[j] = v * (1 - e) + er * e; out[j + 1] = v * (1 - e) + eg * e; out[j + 2] = v * (1 - e) + eb * e;
+    } else {
+      const ir = 1 - r, ie = 1 - e;
+      out[j] = (A[j] * ie + er * e) * ir + B[j] * r;
+      out[j + 1] = (A[j + 1] * ie + eg * e) * ir + B[j + 1] * r;
+      out[j + 2] = (A[j + 2] * ie + eb * e) * ir + B[j + 2] * r;
+    }
+    out[j + 3] = 255;
+  }
+}
+
+/* ============================================================ matte data */
+const matteCache = new Map();   // id -> {type, frames:[Float32Array TW*TH], big:[Float32Array PW*PH] | null, src}
+function loadImg(src) { return new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = src; }); }
+function grayFrames(img, cell, cols, count, w, h) {
+  const c = document.createElement("canvas"); c.width = w; c.height = h;
+  const ctx = c.getContext("2d", { willReadFrequently: true });
+  ctx.imageSmoothingQuality = "high";
+  const out = [];
+  for (let i = 0; i < count; i++) {
+    const sx = (i % cols) * cell.w, sy = Math.floor(i / cols) * cell.h;
+    ctx.drawImage(img, sx, sy, cell.w, cell.h, 0, 0, w, h);
+    const d = ctx.getImageData(0, 0, w, h).data, f = new Float32Array(w * h);
+    for (let p = 0, q = 0; p < f.length; p++, q += 4) f[p] = d[q] / 255;
+    out.push(f);
+  }
+  return out;
+}
+async function getMatte(id, big) {
+  let m = matteCache.get(id);
+  if (!m) {
+    const p = await api("get_preview", id);
+    const img = await loadImg(p.image);
+    m = { type: p.type, img, p, frames: grayFrames(img, { w: p.w, h: p.h }, p.cols, p.frames, TW, TH), big: null };
+    matteCache.set(id, m);
+  }
+  if (big && !m.big) m.big = grayFrames(m.img, { w: m.p.w, h: m.p.h }, m.p.cols, m.p.frames, PW, PH);
+  return m;
+}
+function frameAt(m, frames, t) { return frames[Math.round(clamp01(t) * (frames.length - 1))]; }
+function mean(f) { let s = 0; for (let i = 0; i < f.length; i += 7) s += f[i]; return s / Math.ceil(f.length / 7); }
+// Same rules as the plugin: animated mattes that run white -> black are flipped automatically, and
+// Invert plays an animated matte backwards with black and white swapped so it still starts on clip A.
+function drawMatte(out, A, B, m, frames, t) {
+  const seq = m.type === "sequence";
+  if (seq && m.startsWhite === undefined) m.startsWhite = mean(m.frames[0]) > mean(m.frames[m.frames.length - 1]) + .05;
+  const tt = seq && look.invert ? 1 - t : t;
+  const inv = seq ? (look.invert !== m.startsWhite) : look.invert;
+  composite(out, A, B, frameAt(m, frames, tt), t, seq, look, inv);
+}
+
+/* ============================================================ state */
+const S = { mattes: [], sel: null, current: null, pick: false, kind: "all", tag: null, q: "", sort: "name",
+            t: .5, playing: false, hover: null, cards: new Map() };
+
+function filtered() {
+  const q = S.q.trim().toLowerCase();
+  let list = S.mattes.filter(m =>
+    (S.kind === "all" || (S.kind === "fav" ? m.favorite : m.type === S.kind)) &&
+    (!S.tag || (m.tags || []).includes(S.tag)) &&
+    (!q || m.name.toLowerCase().includes(q) || (m.tags || []).some(t => t.includes(q)) || (m.source || "").toLowerCase().includes(q)));
+  if (S.sort === "added") list = list.slice().sort((a, b) => (b.added || "").localeCompare(a.added || "") || a.name.localeCompare(b.name));
+  // favorites always come first (the sort is stable, so each group keeps the chosen order)
+  return list.slice().sort((a, b) => (b.favorite ? 1 : 0) - (a.favorite ? 1 : 0));
+}
+
+/* ============================================================ gallery */
+const io = new IntersectionObserver(entries => {
+  for (const e of entries) if (e.isIntersecting) { io.unobserve(e.target); paintCard(e.target.dataset.id, .5); }
+}, { root: $("#gallery"), rootMargin: "200px" });
+
+function renderTags() {
+  const counts = {};
+  S.mattes.forEach(m => (m.tags || []).forEach(t => counts[t] = (counts[t] || 0) + 1));
+  const el = $("#tags"); el.innerHTML = "";
+  const names = Object.keys(counts).sort();
+  el.style.display = names.length ? "" : "none";
+  for (const t of names) {
+    const b = document.createElement("button");
+    b.className = "tag" + (S.tag === t ? " on" : "");
+    b.innerHTML = `${t}<b>${counts[t]}</b>`;
+    b.onclick = () => { S.tag = S.tag === t ? null : t; renderTags(); renderGrid(); };
+    el.appendChild(b);
+  }
+}
+
+function renderGrid() {
+  const grid = $("#grid"); grid.innerHTML = ""; S.cards.clear();
+  const list = filtered();
+  const empty = !list.length;
+  $("#empty").style.display = empty ? "flex" : "none";
+  if (empty) {
+    const none = !S.mattes.length;
+    $("#empty-title").textContent = none ? "Your library is empty" : "No mattes match";
+    $("#empty-text").textContent = none ? "Add luma mattes (black and white images) or matte videos. Drop files anywhere in this window, or:" : "Try another search or filter.";
+    $("#empty-actions").style.display = none ? "flex" : "none";
+  }
+  $("#count").textContent = `${list.length} of ${S.mattes.length}`;
+  for (const m of list) {
+    const card = document.createElement("div");
+    card.className = "card" + (S.sel === m.id ? " sel" : "");
+    card.tabIndex = -1; card.dataset.id = m.id;
+    const anim = m.type === "sequence";
+    card.innerHTML = `
+      <div class="thumb"><canvas width="${TW}" height="${TH}"></canvas><div class="loading"></div>
+        <span class="badge ${anim ? "anim" : ""}">${anim ? "ANIM · " + m.frames + "F" : "LUMA"}</span>
+        ${S.current === m.id ? '<span class="inuse">In use</span>' : ""}
+        <button class="fav ${m.favorite ? "on" : ""}" title="${m.favorite ? "Remove from favorites" : "Add to favorites"} (F)"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"><path d="M8 1.8l1.9 3.9 4.3.6-3.1 3 .7 4.3L8 11.6l-3.8 2 .7-4.3-3.1-3 4.3-.6z"/></svg></button></div>
+      <div class="meta"><span class="name"></span><span class="sub">${m.width && m.height ? m.width + "×" + m.height : ""}</span></div>`;
+    card.querySelector(".name").textContent = m.name;
+    card.querySelector(".name").title = m.name;
+    const favBtn = card.querySelector(".fav");
+    favBtn.onclick = e => { e.stopPropagation(); toggleFavorite(m.id); };
+    favBtn.ondblclick = e => e.stopPropagation();   // a quick double star-click mustn't pick the matte
+    card.onclick = () => select(m.id);
+    card.ondblclick = () => { if (S.pick) choose(m.id); };
+    card.onmouseenter = () => { S.hover = { id: m.id, t0: performance.now() }; };
+    card.onmouseleave = () => { if (S.hover && S.hover.id === m.id) { S.hover = null; paintCard(m.id, .5); } };
+    grid.appendChild(card);
+    S.cards.set(m.id, card);
+    io.observe(card);
+  }
+}
+
+const cardBuf = new ImageData(TW, TH);
+async function paintCard(id, t) {
+  const card = S.cards.get(id); if (!card) return;
+  let m;
+  try { m = await getMatte(id, false); } catch (e) { card.querySelector(".loading")?.remove(); return; }
+  const cv = card.querySelector("canvas"); if (!cv) return;
+  drawMatte(cardBuf.data, footage.small.A, footage.small.B, m, m.frames, t);
+  cv.getContext("2d").putImageData(cardBuf, 0, 0);
+  card.querySelector(".loading")?.remove();
+}
+
+/* ============================================================ inspector */
+const stageBuf = new ImageData(PW, PH);
+async function paintStage() {
+  if (!S.sel) { const c = $("#stage").getContext("2d"); c.fillStyle = "#000"; c.fillRect(0, 0, PW, PH); return; }
+  const m = await getMatte(S.sel, true);
+  drawMatte(stageBuf.data, footage.big.A, footage.big.B, m, m.big, S.t);
+  $("#stage").getContext("2d").putImageData(stageBuf, 0, 0);
+}
+function setT(t) {
+  S.t = clamp01(t);
+  const sc = $("#scrub"); sc.value = Math.round(S.t * 1000); setRangeFill(sc);
+  $("#pct").textContent = Math.round(S.t * 100) + "%";
+}
+function fillInspector() {
+  const m = S.mattes.find(x => x.id === S.sel);
+  $("#insp").style.opacity = m ? 1 : .45;
+  $("#use").disabled = !m;
+  $("#use").textContent = m ? `Use “${m.name}”` : "Use matte";
+  if (!m) { $("#m-name").textContent = "Nothing selected"; return; }
+  $("#m-name").textContent = m.name; $("#m-name").title = m.name;
+  const anim = m.type === "sequence";
+  $("#d-type").textContent = anim ? `Animated matte · ${m.frames} frames` : "Luma wipe (still)";
+  $("#d-size").textContent = m.width ? `${m.width} × ${m.height}` : "—";
+  $("#d-source").textContent = m.source || "—"; $("#d-source").title = m.source || "";
+  $("#d-added").textContent = m.added || "—";
+  $("#d-tags").value = (m.tags || []).join(", ");
+  $("#fav").classList.toggle("fav-on", !!m.favorite);
+  $("#fav").title = (m.favorite ? "Remove from favorites" : "Add to favorites") + " (F)";
+  $("#c-soft").classList.toggle("off", anim);
+  $("#c-edge").classList.toggle("off", anim);
+  $("#c-color").style.opacity = anim ? .4 : 1;
+  disarmDelete();
+}
+async function toggleFavorite(id) {
+  const m = S.mattes.find(x => x.id === id); if (!m) return;
+  m.favorite = !m.favorite;
+  try { await api("set_favorite", id, m.favorite); }
+  catch (e) { m.favorite = !m.favorite; toast("Couldn't save the favorite: " + e.message, true); return; }
+  const y = $("#gallery").scrollTop;
+  renderGrid();
+  $("#gallery").scrollTop = y;
+  if (S.sel === id) fillInspector();
+  toast(m.favorite ? `★ ${m.name} added to favorites` : `${m.name} removed from favorites`);
+}
+function select(id, scroll) {
+  if (S.sel === id) return;
+  S.sel = id;
+  S.cards.forEach((c, k) => c.classList.toggle("sel", k === id));
+  if (scroll) S.cards.get(id)?.scrollIntoView({ block: "nearest" });
+  fillInspector();
+  if (!S.playing) setT(.5);
+  paintStage();
+}
+
+/* ============================================================ animation loop */
+const LOOP = 1700, HOLD = 260;
+function loopT(dt) {
+  const p = (dt % (LOOP + HOLD * 2));
+  return clamp01((p - HOLD) / LOOP);
+}
+let lastPlay = 0;
+function tick(now) {
+  if (S.hover) paintCard(S.hover.id, loopT(now - S.hover.t0));
+  if (S.playing && S.sel) {
+    const dt = now - lastPlay; lastPlay = now;
+    let t = S.t + dt / LOOP;
+    if (t > 1 + HOLD / LOOP) t = -HOLD / LOOP;
+    S.t = t; setT(t); S.t = t;
+    paintStage();
+  }
+  requestAnimationFrame(tick);
+}
+function setPlaying(on) {
+  S.playing = on; lastPlay = performance.now();
+  $("#play").innerHTML = on
+    ? '<svg width="12" height="12" viewBox="0 0 12 12"><rect x="1.5" y="1" width="3" height="10" rx="1" fill="currentColor"/><rect x="7.5" y="1" width="3" height="10" rx="1" fill="currentColor"/></svg>'
+    : '<svg width="12" height="12" viewBox="0 0 12 12"><path d="M3 1.3v9.4a.6.6 0 0 0 .9.5l7.4-4.7a.6.6 0 0 0 0-1L3.9.8a.6.6 0 0 0-.9.5z" fill="currentColor"/></svg>';
+}
+
+/* ============================================================ actions */
+async function refresh(selectId) {
+  const st = await api("get_state");
+  S.mattes = st.mattes; S.pick = st.pick; S.current = S.current ?? st.current;
+  document.body.classList.toggle("pick", S.pick);
+  $("#mode-label").textContent = S.pick ? "Choose a matte" : "Library";
+  $("#lib-path").textContent = st.library; $("#lib-path").title = st.library;
+  matteCache.clear();
+  renderTags(); renderGrid();
+  const want = selectId || S.sel || S.current || (filtered()[0] || {}).id;
+  S.sel = null;
+  if (want && S.mattes.some(m => m.id === want)) select(want, true); else fillInspector();
+}
+async function choose(id) { if (!id) return; await api("choose", id); }
+async function doImport(kind) {
+  let r;
+  try {
+    busy(true, "Waiting for you to pick files…");
+    r = await api(kind === "folder" ? "import_folder_dialog" : "import_files_dialog");
+    if (r && r.needPaths) {
+      busy(false);
+      const p = prompt("Dev mode: paste full file or folder paths (separate with |)");
+      if (!p) return;
+      busy(true, "Importing…");
+      r = await api("import_paths", p.split("|").map(s => s.trim()).filter(Boolean));
+    }
+  } catch (e) { busy(false); toast("Import failed: " + e.message, true); return; }
+  afterImport(r);
+}
+async function afterImport(r) {
+  busy(false);
+  if (!r) return;
+  const n = r.added.length;
+  if (r.errors.length) toast(`${n ? `Added ${n}. ` : ""}Couldn't add ${r.errors.length}: ${r.errors[0]}`, true);
+  else if (n) toast(`Added ${n} matte${n > 1 ? "s" : ""}`);
+  else if (r.skipped.length) toast(`Nothing added: ${r.skipped.length} file${r.skipped.length > 1 ? "s" : ""} weren't mattes`, true);
+  if (n) { S.kind = "all"; S.tag = null; S.q = ""; $("#q").value = ""; syncKind(); await refresh(r.added[0]); }
+}
+function syncKind() { document.querySelectorAll("#kind button").forEach(b => b.classList.toggle("on", b.dataset.k === S.kind)); }
+
+let deleteArmed = false;
+function disarmDelete() { deleteArmed = false; const b = $("#delete"); b.classList.remove("armed"); b.textContent = "Delete"; }
+async function doDelete() {
+  if (!S.sel) return;
+  if (!deleteArmed) { deleteArmed = true; const b = $("#delete"); b.classList.add("armed"); b.textContent = "Click again to delete"; setTimeout(disarmDelete, 3000); return; }
+  const list = filtered(), i = list.findIndex(m => m.id === S.sel);
+  const next = (list[i + 1] || list[i - 1] || {}).id;
+  await api("delete", S.sel);
+  toast("Moved to the library's .trash folder");
+  S.sel = null; await refresh(next);
+}
+function startRename() {
+  const m = S.mattes.find(x => x.id === S.sel); if (!m) return;
+  const row = $("#title-row"), h = $("#m-name");
+  const inp = document.createElement("input"); inp.value = m.name; inp.spellcheck = false;
+  h.replaceWith(inp); inp.focus(); inp.select();
+  let done = false;
+  const finish = async ok => {
+    if (done) return; done = true;
+    inp.replaceWith(h);
+    const v = inp.value.trim();
+    if (ok && v && v !== m.name) {
+      try { const nid = await api("rename", m.id, v); if (S.current === m.id) S.current = nid; S.sel = null; await refresh(nid); }
+      catch (e) { toast("Couldn't rename: " + e.message, true); }
+    }
+  };
+  inp.onkeydown = e => { e.stopPropagation(); if (e.key === "Enter") finish(true); if (e.key === "Escape") finish(false); };
+  inp.onblur = () => finish(true);
+}
+
+/* ============================================================ keyboard */
+function gridCols() {
+  const cards = [...S.cards.values()]; if (cards.length < 2) return 1;
+  const top = cards[0].offsetTop; let n = 0; for (const c of cards) { if (c.offsetTop !== top) break; n++; } return n;
+}
+document.addEventListener("keydown", e => {
+  const typing = e.target.tagName === "INPUT" && e.target.type !== "range" && e.target.type !== "checkbox";
+  if (e.key === "Escape") { if (typing) { e.target.blur(); return; } if (S.pick) api("cancel"); return; }
+  if (typing) return;
+  if (e.key === "/") { e.preventDefault(); $("#q").focus(); return; }
+  if (e.key === " ") { e.preventDefault(); setPlaying(!S.playing); return; }
+  if (e.key === "Enter" && S.pick && S.sel) { choose(S.sel); return; }
+  if ((e.key === "f" || e.key === "F") && !e.ctrlKey && !e.metaKey && !e.altKey && S.sel) { e.preventDefault(); toggleFavorite(S.sel); return; }
+  const list = filtered(); if (!list.length) return;
+  const i = Math.max(0, list.findIndex(m => m.id === S.sel)), cols = gridCols();
+  const step = { ArrowRight: 1, ArrowLeft: -1, ArrowDown: cols, ArrowUp: -cols }[e.key];
+  if (step) { e.preventDefault(); const j = Math.min(list.length - 1, Math.max(0, i + step)); select(list[j].id, true); }
+});
+
+/* ============================================================ wiring */
+$("#q").oninput = e => { S.q = e.target.value; renderGrid(); };
+document.querySelectorAll("#kind button").forEach(b => b.onclick = () => { S.kind = b.dataset.k; syncKind(); renderGrid(); });
+$("#sort").onchange = e => { S.sort = e.target.value; renderGrid(); };
+$("#add-files").onclick = () => doImport("files");
+$("#add-folder").onclick = () => doImport("folder");
+document.querySelectorAll("[data-act]").forEach(b => b.onclick = () => doImport(b.dataset.act === "add-folder" ? "folder" : "files"));
+$("#play").onclick = () => setPlaying(!S.playing);
+$("#scrub").oninput = e => { setPlaying(false); setT(e.target.value / 1000); paintStage(); };
+document.querySelectorAll("#view button").forEach(b => b.onclick = () => {
+  look.view = b.dataset.v; document.querySelectorAll("#view button").forEach(x => x.classList.toggle("on", x === b)); paintStage();
+});
+function bindSlider(id, key, scale) {
+  const el = $("#" + id), out = $("#" + id + "-o");
+  const upd = () => { look[key] = el.value / scale; out.textContent = el.value + "%"; setRangeFill(el); };
+  el.oninput = () => { upd(); paintStage(); repaintVisibleCards(); };
+  upd();
+}
+bindSlider("soft", "soft", 100); bindSlider("edge", "edge", 100);
+$("#invert").onchange = e => { look.invert = e.target.checked; paintStage(); repaintVisibleCards(); };
+$("#edge-color").oninput = e => { look.edgeRGB = hexToRgb(e.target.value); paintStage(); repaintVisibleCards(); };
+let repaintTimer;
+function repaintVisibleCards() {
+  clearTimeout(repaintTimer);
+  repaintTimer = setTimeout(() => {
+    const g = $("#gallery").getBoundingClientRect();
+    S.cards.forEach((c, id) => { const r = c.getBoundingClientRect(); if (r.bottom > g.top && r.top < g.bottom && matteCache.has(id)) paintCard(id, .5); });
+  }, 60);
+}
+function pickFootage(which) {
+  const inp = $("#file-" + which.toLowerCase());
+  inp.onchange = async () => {
+    const f = inp.files[0]; if (!f) return;
+    const url = URL.createObjectURL(f);
+    try { footage["img" + which] = await loadImg(url); buildFootage(); paintStage(); repaintVisibleCards(); }
+    catch (e) { toast("Couldn't read that picture", true); }
+    inp.value = "";
+  };
+  inp.click();
+}
+$("#pick-a").onclick = () => pickFootage("A");
+$("#pick-b").onclick = () => pickFootage("B");
+$("#reset-ab").onclick = () => { footage.imgA = footage.imgB = null; buildFootage(); paintStage(); repaintVisibleCards(); };
+$("#rename").onclick = startRename;
+$("#fav").onclick = () => { if (S.sel) toggleFavorite(S.sel); };
+$("#m-name").ondblclick = startRename;
+$("#reveal").onclick = () => api("reveal", S.sel);
+$("#delete").onclick = doDelete;
+$("#d-tags").onkeydown = e => { e.stopPropagation(); if (e.key === "Enter") e.target.blur(); };
+$("#d-tags").onchange = async e => {
+  if (!S.sel) return;
+  const tags = e.target.value.split(",").map(s => s.trim().toLowerCase()).filter(Boolean);
+  await api("set_tags", S.sel, tags);
+  const m = S.mattes.find(x => x.id === S.sel); if (m) m.tags = tags;
+  renderTags(); toast("Tags saved");
+};
+$("#open-lib").onclick = () => api("reveal", null);
+$("#change-lib").onclick = async () => { const p = await api("change_library_dialog"); if (p) { S.sel = null; await refresh(); toast("Library moved"); } };
+$("#use").onclick = () => choose(S.sel);
+$("#cancel").onclick = () => api("cancel");
+
+/* drag and drop: the app imports dropped files on the Python side, this just shows the overlay */
+let dragDepth = 0;
+document.addEventListener("dragenter", e => { e.preventDefault(); dragDepth++; document.body.classList.add("dragging"); });
+document.addEventListener("dragleave", () => { if (--dragDepth <= 0) { dragDepth = 0; document.body.classList.remove("dragging"); } });
+document.addEventListener("dragover", e => e.preventDefault());
+document.addEventListener("drop", e => {
+  e.preventDefault(); dragDepth = 0; document.body.classList.remove("dragging");
+  if (window.MF_DEV) toast("Drag and drop works in the app window", true);
+});
+
+/* hooks the Python side calls */
+window.MF = {
+  progress: msg => busy(true, msg),
+  afterImport,
+  refresh,
+};
+
+buildFootage();
+setPlaying(false);
+setRangeFill($("#scrub"));
+requestAnimationFrame(tick);
+refresh().catch(e => toast("Couldn't load the library: " + e.message, true));
+</script>
+</body>
+</html>
