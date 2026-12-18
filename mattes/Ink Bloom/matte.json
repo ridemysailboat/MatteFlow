@@ -1,0 +1,13 @@
+{
+  "name": "Ink Bloom",
+  "type": "sequence",
+  "width": 1280,
+  "height": 720,
+  "frames": 40,
+  "tags": [
+    "organic",
+    "ink"
+  ],
+  "source": "MatteFlow starter pack",
+  "added": "2026-12-17"
+}
